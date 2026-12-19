@@ -147,6 +147,31 @@ Extended the preprocessing pipeline with an unsupervised `AnomalyScore` transfor
 
 > **Overview 11th week:** 
 > The initial guess held up: although the top 5% most unusual records reoffend more often (`0.595` vs. `0.443`), `anomaly_score` did not improve cross-validated ROC-AUC over `none` (`0.722` vs. `0.723` on untuned AdaBoost; `0.726` vs. `0.727` on tuned Hist Gradient Boosting, well within fold standard deviation). Because the top-anomaly slice is small (5%), contains both classes, and relies on feature patterns already accessible to tree splits, adding unsupervised outlier scores does not beat the clean `none` baseline on COMPAS.
+
+### Week 13: Model Explainability (`explain.py` — Permutation Importance, SHAP & LIME)
+Added `src/explain.py` and wired global and local interpretability into `main.py` (`explain_global` and `explain_rows`), generating artifacts under `results/explain_20261219_033455/` alongside run `20261219_033455` (`hist_gradient_boosting`, tuned 30-trial nested CV, `median` imputer, `anomaly: none`, `feature_selection: off`, locked 1,443 test rows untouched).
+
+- **Pipeline Performance Check (run `20261219_033455`):**
+  - **Honest Nested CV ROC-AUC:** **0.727 ± 0.016** (untuned: **0.717 ± 0.020**, train-validation gap: +0.058, floor: 0.500).
+  - **Additional Nested CV Metrics (mean ± std):** accuracy **0.675 ± 0.015**, balanced accuracy **0.671 ± 0.015**, precision **0.639 ± 0.017**, recall **0.638 ± 0.023**, F1 **0.639 ± 0.018**, F2 **0.638 ± 0.021**, average precision **0.692 ± 0.026**.
+
+- **Global Explanations (1,000 dev rows for SHAP; out-of-fold validation drops for Permutation Importance):**
+  - **Top drivers (aligned across both rankings):** `priors_count` is overwhelmingly the strongest signal (permutation drop **0.1463 ± 0.0105**, mean |SHAP| **0.1376**), followed by `age` (permutation drop **0.0564 ± 0.0070**, mean |SHAP| **0.0790**).
+  - **Secondary / minor features:** `age_cat` (0.0085 / 0.0225), `sex` (0.0034 / 0.0167), `juv_other_count` (0.0018 / 0.0110), and `c_charge_degree` (0.0018 / 0.0085).
+  - **Near-zero / missingness indicators:** `priors_count_was_missing` (0.0007), `juv_misd_count` (0.0001), `juv_fel_count` (-0.0000), and `c_charge_degree_was_missing` (-0.0001) add negligible predictive value.
+  - **Saved plots:** `permutation_importance.png`, `shap_bar.png`, `shap_beeswarm.png`, and `rankings.png`.
+
+- **Local Explanations (`results/explain_20261219_033455/person_<id>.png`, `shap_waterfall_<id>.png`, `lime_<id>.png`):**
+  - **Row 2656 (predicted probability `0.221` — low risk):**
+    - **SHAP:** Driven down by `age` (-0.147), `priors_count` (-0.102), and `age_cat` (-0.030), with tiny offsets from `sex` (+0.007) and `juv_other_count` (-0.006).
+    - **LIME:** Agrees on direction (`age > 42.00` -0.143, `0.00 < priors_count <= 2.00` -0.120, `age_cat=Greater than 45` -0.035), though local fidelity is weak (**R² = 0.20**), so treat its magnitudes cautiously.
+  - **Row 9783 (predicted probability `0.792` — high risk):**
+    - **SHAP:** Pushed up primarily by `priors_count` (+0.177), `age` (+0.068), and `age_cat` (+0.037), plus `sex` (+0.012) and `c_charge_degree` (+0.008).
+    - **LIME:** Stronger local agreement (**R² = 0.68**), highlighting `priors_count > 4.00` (+0.344), `age <= 25.00` (+0.140), and `age_cat=Less than 25` (+0.047).
+
+> **Overview 13th week:**  
+> Both permutation importance and SHAP confirm that `hist_gradient_boosting` relies heavily on criminal history (`priors_count`) and `age`, with juvenile counts and missingness flags contributing almost nothing. Local explanations are directionally consistent between SHAP and LIME on both test cases, though LIME's low fidelity on Row 2656 (R² = 0.20) underscores why SHAP is more reliable for non-linear tree boundaries.
+
 ## Project structure
 
 ```text

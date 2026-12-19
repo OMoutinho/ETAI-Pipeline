@@ -152,6 +152,16 @@ tuning:
 fairness:
   reference: {column: "score_text", label: "COMPAS's own score", negative_value: "Low"}
   description: "share of people who did NOT reoffend, but were predicted to"
+
+explain:
+  enabled: true
+  n_rows: 1000                                      # development rows SHAP explains for the global plots
+  n_background: 100                                 # rows that define "the average person" for SHAP
+  n_repeats: 5                                      # permutation importance: shuffles per column and fold
+  lime_num_features: 5                              # features LIME's local linear model may use
+  random_state: 42
+  ids: [9783, 2656]                                      # values of diagnostics.id_column; ids not in the development set are skipped
+
   
 output:
   results_dir: "results"
